@@ -176,6 +176,29 @@ def _is_quiet(result: dict) -> bool:
     return not result.get("error")
 
 
+def _record_dates(account: dict, checkin_result: dict) -> list[str]:
+    """把服务端给的签到日期与本地已记录日期合并，倒序。
+
+    界面只认这份落库结果。服务端 ``checkin_dates`` 现在会返回空数组，
+    如果照旧直接覆盖，之前攒下的日期就会被一次空值抹掉 —— 日历于是永远显示 0。
+    所以这里只增不减：只要结果表示今天已签（领取成功或已签），就把今天也并进去。
+    """
+    existing = account.get("checkin_dates")
+    merged = {
+        str(item)[:10]
+        for item in (existing if isinstance(existing, list) else [])
+        if isinstance(item, str) and len(str(item)) >= 10
+    }
+    incoming = checkin_result.get("checkinDates")
+    if isinstance(incoming, list):
+        for item in incoming:
+            if isinstance(item, str) and len(item) >= 10:
+                merged.add(str(item)[:10])
+    if checkin_result.get("result") in ("CLAIMED", "ALREADY"):
+        merged.add(accounts.today_local())
+    return sorted(merged, reverse=True)[:400]
+
+
 def _record(account: dict, result: dict) -> None:
     """把签到结果与积分写回账号记录，供 Web 页显示。"""
     checkin_result = result.get("checkin") or {}
@@ -195,9 +218,9 @@ def _record(account: dict, result: dict) -> None:
         week = checkin_result.get("weekProgress")
         if isinstance(week, list) and len(week) == 7:
             patch["week_progress"] = [bool(item) for item in week]
-        dates = checkin_result.get("checkinDates")
-        if isinstance(dates, list):
-            patch["checkin_dates"] = [str(item) for item in dates][:400]
+        dates = _record_dates(account, checkin_result)
+        if dates:
+            patch["checkin_dates"] = dates
 
     if credits_result.get("ok"):
         patch["credits"] = {
