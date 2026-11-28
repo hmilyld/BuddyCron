@@ -1,0 +1,88 @@
+name: 缺陷报告
+description: 报告一个可复现的问题（安全问题请走 SECURITY.md，不要开公开 issue）
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先搜索已有 issue。
+
+        **不要**贴 token、口令、`accounts.json`、`config.json` 或未脱敏的日志。
+        日志里的账号名和长串凭证请替换成 `xxx`。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 运行 `python3 cli.py version`，或看页面左上角
+      placeholder: v0.1.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: 部署方式
+      options:
+        - Docker Compose（docker-compose.yml）
+        - Docker Swarm / stack.yml
+        - systemd timer
+        - 直接运行 cli.py
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 操作系统、Python 版本、时区
+      placeholder: Debian 13 / Python 3.13 / Asia/Shanghai
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从干净状态开始能重现的最小步骤
+      placeholder: |
+        1. python3 cli.py run
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 有报错就贴报错信息；日志请先脱敏
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志（已脱敏）
+      description: "`python3 cli.py status` 或 `journalctl --user -u buddycron-daily -n 50` 的输出"
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已搜索过已有 issue
+          required: true
+        - label: 内容中不含 token、口令或未脱敏的账号信息
+          required: true
