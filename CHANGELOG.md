@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### 工程化
+
+- 补 **MIT 许可证**。此前仓库没有 LICENSE，他人无法合法使用或贡献。
+- 新增 `SECURITY.md`：漏洞私下报告流程、支持范围与「不要贴 token」的提醒。
+- 新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md` 与 issue / PR 模板，贡献流程不再是口口相传。
+- 新增 `.editorconfig`，统一缩进、换行与文件编码。
+
 ## [0.1.3] - 2026-11-28
 
 ### 修复

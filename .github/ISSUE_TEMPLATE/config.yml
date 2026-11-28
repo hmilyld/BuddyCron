@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞（私下报告）
+    url: https://github.com/hmilyld/BuddyCron/security/advisories/new
+    about: 不要开公开 issue，按 SECURITY.md 的流程私下报告。
+  - name: 公网部署与排错
+    url: https://github.com/hmilyld/BuddyCron/blob/master/deploy/PUBLIC.md
+    about: 反向代理、HTTPS、403、权限问题的说明都在这里。
