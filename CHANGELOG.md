@@ -22,10 +22,18 @@
 ### 变更
 
 - README 写明 **Python 3.11+ / Linux+macOS** 的支持范围，并补上贡献、安全与许可证入口。
+- `stack.yml` 的镜像仓库改成 `BUDDYCRON_IMAGE`（默认仍是上游 ghcr），fork 后不会
+  误拉上游镜像；README 补 `BUDDYCRON_IMAGE` / `BUDDYCRON_TAG` 的说明。
+- `deploy/install.sh` 一并安装 `buddycron-web.service`，但**不自动启用**——同一台机器
+  跑 Docker 版时启用它会抢端口，脚本会把启用命令打印出来。
 
 ### 修复
 
 - 文档截图换成脱敏演示账号。旧图里出现了疑似真实的昵称与手机号，且版本号还停在 0.1.0。
+- `deploy/buddycron-daily.service` 与 `buddycron-poll.service` 里各有一行说明没注释，
+  systemd 报 `Missing '=', ignoring line`；注释后 `systemd-analyze verify` 无告警。
+- 补回 `tests/test_core.py` 里丢失的 `test_named_volume_permissions` 方法名，
+  该检查此前混在 `test_compose_and_stack_agree_on_essentials` 里执行。
 
 ## [0.1.3] - 2026-11-28
 
