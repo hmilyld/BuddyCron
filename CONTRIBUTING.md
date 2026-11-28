@@ -19,6 +19,12 @@
 python3 -m unittest discover -s tests
 ```
 
+有 ruff 的话（CI 固定 0.17.6）顺手跑一遍：
+
+```bash
+ruff check .
+```
+
 改了 `web/src/` 还要重编并提交产物，CI 会比对：
 
 ```bash

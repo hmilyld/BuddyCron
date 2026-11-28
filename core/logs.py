@@ -56,7 +56,6 @@ def _record_from_item(item: dict) -> dict:
 
     只保留「以后会想查」的字段，不把整个 result 塞进去——里面有 patch（凭证）。
     """
-    sections = item.get("sections") or {}
     checkin = item.get("checkin") or {}
     growth = item.get("growth") or {}
     extras = item.get("extras") or {}

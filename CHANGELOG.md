@@ -14,6 +14,10 @@
 - 新增 `SECURITY.md`：漏洞私下报告流程、支持范围与「不要贴 token」的提醒。
 - 新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md` 与 issue / PR 模板，贡献流程不再是口口相传。
 - 新增 `.editorconfig`，统一缩进、换行与文件编码。
+- CI 测试矩阵扩到 Python 3.11 / 3.12 / 3.13，补 ruff 检查与覆盖率报告（只报告，不设门槛）。
+  CI 令牌改为只读，同一分支的新推送会取消旧任务。
+- 新增 10 个 Web 层测试：Host / Origin / HTTPS / Cookie / 登录限流，以及「接口不外泄 token」。
+- 清理 9 个未使用的导入与一个赋值后从未使用的局部变量。
 
 ### 变更
 

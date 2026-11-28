@@ -26,7 +26,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from core import accounts, auth, credits, doctor, http, logs, paths, runner
+from core import accounts, auth, doctor, http, logs, paths, runner
 
 WEB_DIR = Path(__file__).resolve().parent
 DIST_DIR = WEB_DIR / "dist"

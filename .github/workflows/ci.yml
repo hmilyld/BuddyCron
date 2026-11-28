@@ -1,15 +1,53 @@
 name: ci
 
-# 每次推送和 PR 都跑：测试 + 版本号一致性 + 界面产物检查。
+# 每次推送和 PR 都跑：测试矩阵 + lint + 界面产物检查 + 仓库策略检查。
 # 发布流程（release.yml）只认 tag，但问题应该在合入前就暴露。
 on:
   push:
     branches: [master]
   pull_request:
 
+# 这个工作流只读代码，不需要写权限。默认令牌权限过大是供应链风险。
+permissions:
+  contents: read
+
+# 同一分支连续推送时取消旧任务：省 runner，也让最新结果先出来。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # 一个版本失败不要让其余版本停止：需要看到完整矩阵结果。
+      fail-fast: false
+      matrix:
+        # README 承诺 Python 3.11+，三个版本都要真的跑过。
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: 跑测试
+        run: python3 -m unittest discover -s tests -v
+
+      - name: 覆盖率（只报告，不设门槛）
+        # 只在最新版本上算一次，避免重复输出。
+        if: matrix.python-version == '3.13'
+        run: |
+          # 工具装在 CI 环境里，不进仓库依赖——运行时仍然零第三方包。
+          python3 -m pip install --disable-pip-version-check coverage==7.17.5
+          python3 -m coverage run --source=core,web,scripts -m unittest discover -s tests
+          python3 -m coverage report --omit='tests/*'
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -17,21 +55,11 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: 跑测试
-        run: python3 -m unittest discover -s tests -v
+      - name: 安装 ruff
+        run: python3 -m pip install --disable-pip-version-check ruff==0.17.6
 
-      - name: 检查界面产物与源码同步
-        run: |
-          # web/dist 是提交进仓库的编译产物。如果有人改了 web/src 却忘了
-          # 重新编译，镜像里就会是旧界面 —— 这种问题在本地看不出来，
-          # 只有在部署后才发现。所以这里用「重新编译后比对」来抓。
-          npm ci --silent
-          python3 web/build.py
-          if ! git diff --quiet -- web/dist; then
-            echo "::error::web/dist 与 web/src 不同步。本地跑 python3 web/build.py 并提交产物。"
-            git diff --stat -- web/dist
-            exit 1
-          fi
+      - name: lint
+        run: ruff check .
 
       - name: 检查版本号格式
         run: |
@@ -51,3 +79,27 @@ jobs:
             exit 1
           fi
           echo "未发现数据文件。"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: 检查界面产物与源码同步
+        run: |
+          # web/dist 是提交进仓库的编译产物。如果有人改了 web/src 却忘了
+          # 重新编译，镜像里就会是旧界面 —— 这种问题在本地看不出来，
+          # 只有在部署后才发现。所以这里用「重新编译后比对」来抓。
+          npm ci --silent
+          python3 web/build.py
+          if ! git diff --quiet -- web/dist; then
+            echo "::error::web/dist 与 web/src 不同步。本地跑 python3 web/build.py 并提交产物。"
+            git diff --stat -- web/dist
+            exit 1
+          fi
