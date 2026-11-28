@@ -20,7 +20,7 @@ services:
     #
     # 仓库与 tag 都能用环境变量覆盖：fork 之后把 BUDDYCRON_IMAGE 指向自己的包，
     # 否则会拉到上游镜像，出了问题很难意识到跑的不是自己的代码。
-    image: ${BUDDYCRON_IMAGE:-ghcr.io/hmilyld/buddycron}:${BUDDYCRON_TAG:-0.1.3}
+    image: ${BUDDYCRON_IMAGE:-ghcr.io/hmilyld/buddycron}:${BUDDYCRON_TAG:-0.2.0}
     restart: unless-stopped
 
     # 容器以非 root 运行。镜像里 /data 已 chown 成 1000:1000，
