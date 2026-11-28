@@ -7,7 +7,7 @@
 | 用途 | 要求 |
 |---|---|
 | 运行与测试 | Python 3.11+，Linux 或 macOS（文件锁依赖 `fcntl`，不支持 Windows） |
-| 只改界面 | Node.js 20+（Tailwind v4） |
+| 只改界面 | Node.js 22+（CI 使用 24，Tailwind v4） |
 
 运行时**只用标准库**，`pip install` 不需要，也不接受把第三方包加进运行时依赖。
 
