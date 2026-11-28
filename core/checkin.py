@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from . import accounts, http
 
 METER = "/v2/billing/meter"
@@ -190,19 +192,47 @@ def _week_progress(body: dict) -> list[bool]:
     return []
 
 
-def _month_checkins(body: dict) -> list[str]:
+def _month_checkins(
+    body: dict, today: date | None = None, include_today: bool = False
+) -> list[str]:
     """本月已签到的日期列表。
 
     用 ``checkin_dates`` 而不是 heatmap 的 ``score``：两者含义不同 ——
     ``checkin_dates`` 是**签到记录**，``score`` 是活跃度分数（含对话、用技能等行为）。
     界面问的是「这个月签了哪几天」，只有前者能回答。
+
+    服务端曾经稳定返回 ``checkin_dates``，现在这一版会把它置成 ``null``
+    （``week_progress`` 也一起变成全 false），只剩 ``streak_days`` 还准。
+    直接采信空值会把日历抹成 0，所以这里用连签天数反推：
+    「连续 N 天」等价于「从今天往前 N 天都签过」。
+    这是补数据用的兜底，``checkin_dates`` 一旦有值仍然优先。
     """
     data = body.get("data") if isinstance(body.get("data"), dict) else {}
     for source in (data, body):
         value = source.get("checkin_dates") if isinstance(source, dict) else None
         if isinstance(value, list):
-            return [str(item)[:10] for item in value if isinstance(item, str)]
-    return []
+            dates = [str(item)[:10] for item in value if isinstance(item, str)]
+            if dates:
+                return dates
+    return _dates_from_streak(body, today, include_today)
+
+
+def _dates_from_streak(
+    body: dict, today: date | None = None, include_today: bool = False
+) -> list[str]:
+    """用 ``streak_days`` 反推连续签到的日期，倒序。
+
+    ``streak_days`` 是「截至今天」的连签天数；今天还没签时它截至昨天。
+    所以结束日是今天还是昨天，取决于 ``today_checked_in`` 或调用方是否明确
+    刚领取成功（``include_today``）。没有连签数据时返回空，不编造。
+    """
+    streak = http.as_int(http.dig(body, "streak_days"), 0)
+    if streak <= 0:
+        return []
+    end = today or date.today()
+    if not (include_today or _checked_in(body)):
+        end -= timedelta(days=1)
+    return [(end - timedelta(days=offset)).isoformat() for offset in range(streak)]
 
 
 def _already(body: dict, patch, via: str | None = None) -> dict:
@@ -226,7 +256,7 @@ def _already(body: dict, patch, via: str | None = None) -> dict:
         "credit": http.as_int(credit) if credit is not None else 0,
         "streakDays": http.as_int(streak) if streak is not None else None,
         "weekProgress": _week_progress(body),
-        "checkinDates": _month_checkins(body),
+        "checkinDates": _month_checkins(body, include_today=True),
         "patch": patch,
     }
 
@@ -253,7 +283,7 @@ def _claimed(body: dict, credit, patch) -> dict:
         "credit": http.as_int(credit),
         "streakDays": http.as_int(streak) if streak is not None else None,
         "weekProgress": _week_progress(body),
-        "checkinDates": _month_checkins(body),
+        "checkinDates": _month_checkins(body, include_today=True),
         "patch": patch,
     }
 
