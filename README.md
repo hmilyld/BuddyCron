@@ -206,7 +206,7 @@ tail -1 ~/.buddycron/logs/2026-11.log | jq '.accounts[0].growth.sections'
 
 ## 本地开发
 
-界面构建需要 Node.js 20+（Tailwind v4）；后端与测试只需要 Python。
+界面构建需要 Node.js 22+（CI 使用 24，Tailwind v4）；后端与测试只需要 Python。
 
 ```bash
 python3 -m unittest discover -s tests    # 测试（纯逻辑，不联网）
