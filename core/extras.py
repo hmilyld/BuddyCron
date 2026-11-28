@@ -19,7 +19,7 @@
 
 from __future__ import annotations
 
-from . import accounts, http
+from . import http
 
 METER = "/billing/meter"
 

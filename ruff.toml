@@ -1,0 +1,7 @@
+# 只保留能抓真实缺陷的规则：未定义名、未使用导入、语法/导入错误。
+# 不启用 import 排序与格式化 —— 那会产生大量与本次改动无关的 diff。
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E4", "E7", "E9", "F"]

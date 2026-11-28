@@ -495,7 +495,8 @@ class AuthTests(unittest.TestCase):
     """本地口令。它是这个工具唯一的门禁，判错就等于没有。"""
 
     def setUp(self):
-        import tempfile, os
+        import tempfile
+        import os
         from core import paths
 
         self.tmp = tempfile.mkdtemp()
@@ -503,7 +504,8 @@ class AuthTests(unittest.TestCase):
         self._orig = paths.home_dir
 
     def tearDown(self):
-        import os, shutil
+        import os
+        import shutil
         os.environ.pop("BUDDYCRON_HOME", None)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
@@ -809,13 +811,15 @@ class PasswordHintTests(unittest.TestCase):
     """
 
     def setUp(self):
-        import os, tempfile
+        import os
+        import tempfile
 
         self.tmp = tempfile.mkdtemp()
         os.environ["BUDDYCRON_HOME"] = self.tmp
 
     def tearDown(self):
-        import os, shutil
+        import os
+        import shutil
 
         os.environ.pop("BUDDYCRON_HOME", None)
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -874,13 +878,15 @@ class LogTests(unittest.TestCase):
     """日志。它是「翻昨天那次为什么失败」的唯一依据，格式不能随便改。"""
 
     def setUp(self):
-        import os, tempfile
+        import os
+        import tempfile
 
         self.tmp = tempfile.mkdtemp()
         os.environ["BUDDYCRON_HOME"] = self.tmp
 
     def tearDown(self):
-        import os, shutil
+        import os
+        import shutil
 
         os.environ.pop("BUDDYCRON_HOME", None)
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -999,7 +1005,6 @@ class VersionTests(unittest.TestCase):
     """版本号。CI 用它校验 tag，页面用它显示，不能有第二个来源。"""
 
     def test_version_format(self):
-        import re
         from core import version
 
         self.assertRegex(version.VERSION, r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -1016,7 +1021,6 @@ class VersionTests(unittest.TestCase):
         """
         import re
         from pathlib import Path
-        from core import version
 
         root = Path(__file__).resolve().parent.parent
         offenders = []
@@ -1041,14 +1045,16 @@ class EnvPasswordTests(unittest.TestCase):
     比去翻容器日志找随机串方便得多。"""
 
     def setUp(self):
-        import os, tempfile
+        import os
+        import tempfile
 
         self.tmp = tempfile.mkdtemp()
         os.environ["BUDDYCRON_HOME"] = self.tmp
         os.environ.pop("BUDDYCRON_PASSWORD", None)
 
     def tearDown(self):
-        import os, shutil
+        import os
+        import shutil
 
         os.environ.pop("BUDDYCRON_HOME", None)
         os.environ.pop("BUDDYCRON_PASSWORD", None)
@@ -1108,7 +1114,6 @@ class EnvPasswordTests(unittest.TestCase):
         """passwd 在环境变量模式下必须拒绝，而不是产出一个会被覆盖的新口令。"""
         import io
         import os
-        import sys
         from contextlib import redirect_stderr
 
         import cli
@@ -1299,13 +1304,15 @@ class LoginSessionPersistenceTests(unittest.TestCase):
     而此时用户的浏览器可能还停在登录页上 —— 不落盘就接不住那次授权。"""
 
     def setUp(self):
-        import os, tempfile
+        import os
+        import tempfile
 
         self.tmp = tempfile.mkdtemp()
         os.environ["BUDDYCRON_HOME"] = self.tmp
 
     def tearDown(self):
-        import os, shutil
+        import os
+        import shutil
 
         os.environ.pop("BUDDYCRON_HOME", None)
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -1618,7 +1625,6 @@ class ChangelogTests(unittest.TestCase):
         )
 
     def test_versions_are_semver(self):
-        import re
         import scripts.changelog as changelog
 
         for v in changelog.versions():
@@ -1771,7 +1777,6 @@ class DockerfileTests(unittest.TestCase):
 
         这是「命名卷 + 非 root 用户」能工作的前提。
         """
-        import re
         from pathlib import Path
 
         root = Path(__file__).resolve().parent.parent
