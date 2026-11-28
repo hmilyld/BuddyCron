@@ -1,0 +1,9 @@
+# 继承 gitleaks 默认规则，只把单元测试排除在外。
+# 测试里必然出现 "password" / "token" 字样的假值，逐行 allow 会不断漂移；
+# 其余文件、文档与全部 git 历史仍然照常扫描。
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "单元测试里的假口令与假 token"
+paths = ['''^tests/.*\.py$''']

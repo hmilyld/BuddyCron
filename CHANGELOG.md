@@ -20,6 +20,9 @@
 - 清理 9 个未使用的导入与一个赋值后从未使用的局部变量。
 - `tests/test_core.py`（1811 行）按模块拆成 9 个测试文件：http / runner / growth /
   auth / credits / checkin / logs / ui / project。只做移动，用例数与断言不变。
+- CI 与发布流程里的 Action 全部固定到 commit SHA，新增 Dependabot（npm /
+  github-actions / docker，每周分组更新）与 gitleaks 密钥扫描（push + PR，含历史）。
+  仓库侧同时开启了 Dependabot alerts 与 security updates。
 
 ### 变更
 

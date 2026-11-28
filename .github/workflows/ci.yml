@@ -2,6 +2,8 @@ name: ci
 
 # 每次推送和 PR 都跑：测试矩阵 + lint + 界面产物检查 + 仓库策略检查。
 # 发布流程（release.yml）只认 tag，但问题应该在合入前就暴露。
+#
+# Action 一律固定到 commit SHA：tag 可以被移动，SHA 不能。Dependabot 负责跟进升级。
 on:
   push:
     branches: [master]
@@ -27,9 +29,9 @@ jobs:
         # README 承诺 Python 3.11+，三个版本都要真的跑过。
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -49,9 +51,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -80,13 +82,31 @@ jobs:
           fi
           echo "未发现数据文件。"
 
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 读代码 + 读 PR 的提交列表；不需要写权限。
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # 全量历史：密钥可能已经被删掉，但仍留在旧 commit 里。
+          fetch-depth: 0
+
+      - name: 扫描密钥
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: npm
