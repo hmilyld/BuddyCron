@@ -130,8 +130,8 @@ environment:
 
 ## 环境变量
 
-除了 `BUDDYCRON_UID` / `BUDDYCRON_GID`，都由程序自己读取；那两个是 Docker Compose
-的变量替换，只在 `docker-compose.yml` 里生效。
+除了 `BUDDYCRON_UID` / `BUDDYCRON_GID` / `BUDDYCRON_IMAGE` / `BUDDYCRON_TAG`，
+都由程序自己读取；这四个只在编排文件里做变量替换。
 
 ### 数据与口令
 
@@ -167,6 +167,13 @@ environment:
 |---|---|---|
 | `BUDDYCRON_UID` | `1000` | 容器运行用户。必须和 `./data` 属主一致 |
 | `BUDDYCRON_GID` | `1000` | 同上，组 ID |
+
+### stack.yml 专用
+
+| 变量 | 默认 | 作用 |
+|---|---|---|
+| `BUDDYCRON_IMAGE` | `ghcr.io/hmilyld/buddycron` | 镜像仓库。fork 后指向自己的包，否则会拉到上游镜像 |
+| `BUDDYCRON_TAG` | 当前版本 | 部署的镜像 tag。发版时与 `core/version.py` 同步 |
 
 ### 只进镜像元数据
 

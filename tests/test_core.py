@@ -1689,7 +1689,9 @@ class DeployStackTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parent.parent
         text = (root / "stack.yml").read_text(encoding="utf-8")
-        match = re.search(r"buddycron:\$\{BUDDYCRON_TAG:-([0-9.]+)\}", text)
+        # 仓库名要能被 fork 覆盖，否则 fork 会拉到上游镜像
+        self.assertIn("${BUDDYCRON_IMAGE:-", text)
+        match = re.search(r"\$\{BUDDYCRON_TAG:-([0-9.]+)\}", text)
         self.assertIsNotNone(match, "stack.yml 里找不到镜像 tag 默认值")
         self.assertEqual(
             match.group(1),
@@ -1712,6 +1714,8 @@ class DeployStackTests(unittest.TestCase):
             self.assertIn("NO_PROXY", text, f"{name} 缺代理清理")
             self.assertIn("user:", text, f"{name} 缺非 root 用户")
             self.assertIn("/data", text, f"{name} 缺数据挂载")
+
+    def test_named_volume_permissions(self):
         """数据卷必须能被容器写入。
 
         两种方式都行：
