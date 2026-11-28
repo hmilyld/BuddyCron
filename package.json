@@ -3,7 +3,7 @@
   "private": true,
   "description": "BuddyCron 的界面构建。仅开发时需要 Node；运行侧用编译好的 web/dist。",
   "devDependencies": {
-    "@tailwindcss/cli": "^4.1.0",
+    "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.1.0"
   }
 }
