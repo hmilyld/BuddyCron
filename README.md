@@ -2,6 +2,9 @@
 
 WorkBuddy 多账号签到与积分工具。CLI + 本地 Web 页，零第三方依赖。
 
+直接运行需要 **Python 3.11+**，支持 Linux 与 macOS（文件锁依赖 `fcntl`，不支持 Windows）。
+用 Docker 部署则不需要本机 Python。
+
 ## 快速开始
 
 本地或单机用 `docker-compose.yml`（绑定挂载，数据直接可见）：
@@ -196,6 +199,8 @@ tail -1 ~/.buddycron/logs/2026-11.log | jq '.accounts[0].growth.sections'
 
 ## 本地开发
 
+界面构建需要 Node.js 20+（Tailwind v4）；后端与测试只需要 Python。
+
 ```bash
 python3 -m unittest discover -s tests    # 测试（纯逻辑，不联网）
 
@@ -312,3 +317,17 @@ deploy/    systemd units、容器入口、公网部署文档
 非官方工具，与 WorkBuddy / CodeBuddy 无任何关联。接口从官方前端逆向所得，
 腾讯改一版就可能失效。官方活动规则禁止「恶意注册多个账号」与「使用脚本篡改
 任务完成数据」。仅用于管理你自己名下的账号，风险自担。
+
+## 贡献
+
+参与本项目即表示同意遵守[行为准则](CODE_OF_CONDUCT.md)。流程、代码约定和提交规范见
+[CONTRIBUTING.md](CONTRIBUTING.md)。
+
+提交前至少跑 `python3 -m unittest discover -s tests`；改了界面还要重编并提交
+`web/dist/`。
+
+安全问题**不要**开公开 issue，按 [SECURITY.md](SECURITY.md) 私下报告。
+
+## 许可证
+
+[MIT](LICENSE)。
