@@ -18,6 +18,8 @@
   CI 令牌改为只读，同一分支的新推送会取消旧任务。
 - 新增 10 个 Web 层测试：Host / Origin / HTTPS / Cookie / 登录限流，以及「接口不外泄 token」。
 - 清理 9 个未使用的导入与一个赋值后从未使用的局部变量。
+- `tests/test_core.py`（1811 行）按模块拆成 9 个测试文件：http / runner / growth /
+  auth / credits / checkin / logs / ui / project。只做移动，用例数与断言不变。
 
 ### 变更
 
