@@ -881,6 +881,8 @@ def run(account, budget, with_lottery: bool = True, with_buddy: bool = True) -> 
     try:
         patch = accounts.refresh_account(account, budget)
     except RuntimeError as error:
+        if accounts.chain_dead(str(error)):
+            accounts.mark_relogin(str(account.get("id") or ""), str(error))
         return {"ok": False, "message": str(error), "patch": None}
 
     fresh = dict(account)
@@ -1093,6 +1095,8 @@ def run_travel_only(account, budget) -> dict:
     try:
         patch = accounts.refresh_account(account, budget)
     except RuntimeError as error:
+        if accounts.chain_dead(str(error)):
+            accounts.mark_relogin(str(account.get("id") or ""), str(error))
         return {"ok": False, "message": str(error), "patch": None}
 
     fresh = dict(account)

@@ -160,7 +160,9 @@ def _refresh(working: dict, budget: http.Budget, patch: dict | None):
     """刷新一次并返回新工作副本。失败返回 None（保留原错误，不掩盖真因）。"""
     try:
         new_auth = accounts.refresh_account(working, budget)
-    except RuntimeError:
+    except RuntimeError as error:
+        if accounts.chain_dead(str(error)):
+            accounts.mark_relogin(str(working.get("id") or ""), str(error))
         return None
     merged = dict(working)
     auth = dict(working.get("auth") or {})

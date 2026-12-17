@@ -81,9 +81,11 @@ def run_one(account: dict, budget: http.Budget, mode: str) -> dict:
     result: dict = {"id": account.get("id"), "label": label, "ok": True, "sections": {}}
 
     patch = None
+    working = account
     try:
-        checkin_result = checkin.run(account, account_budget)
-        patch = checkin_result.get("patch") or patch
+        checkin_result = checkin.run(working, account_budget)
+        patch = _merge_patch(patch, checkin_result.get("patch"))
+        working = _apply_auth(working, patch)
         result["checkin"] = _strip(checkin_result)
         result["ok"] = bool(checkin_result.get("ok"))
 
@@ -91,22 +93,24 @@ def run_one(account: dict, budget: http.Budget, mode: str) -> dict:
             # poll：已签就只跑旅行这一段，省掉成长中心其余 20 个请求。
             # 旅行必须跑 —— 礼物要在下一次派出前领，否则那份奖励作废。
             if mode == "poll":
-                growth_result = growth.run_travel_only(account, account_budget)
-                patch = growth_result.get("patch") or patch
+                growth_result = growth.run_travel_only(working, account_budget)
+                patch = _merge_patch(patch, growth_result.get("patch"))
+                working = _apply_auth(working, patch)
                 result["growth"] = _strip(growth_result)
             elif mode == "daily":
-                growth_result = growth.run_auto(account, account_budget)
-                patch = growth_result.get("patch") or patch
+                growth_result = growth.run_auto(working, account_budget)
+                patch = _merge_patch(patch, growth_result.get("patch"))
+                working = _apply_auth(working, patch)
                 result["growth"] = _strip(growth_result)
 
-                extras_result, extras_auth = extras.run(account, account_budget)
+                extras_result, extras_auth = extras.run(working, account_budget)
                 result["extras"] = _strip(extras_result)
                 if extras_auth:
                     result["ok"] = False
 
             # 积分是只读查询，任何模式都顺手查一次：界面要显示当前余额，
             # 而它不消耗任何东西，多这一个请求没有代价。
-            credits_result = credits.fetch(account, account_budget)
+            credits_result = credits.fetch(working, account_budget)
             result["credits"] = _strip(credits_result)
     except Exception as error:  # noqa: BLE001 - 单账号异常不能拖垮整轮
         result["ok"] = False
@@ -126,6 +130,32 @@ def _merged(account: dict, patch: dict) -> dict:
     auth = dict(account.get("auth") or {})
     auth.update(patch)
     return auth
+
+
+def _merge_patch(patch: dict | None, new_patch: dict | None) -> dict | None:
+    """合并同一轮里多次刷新得到的凭证字段。
+
+    后一次刷新可能只返回 accessToken（服务端不轮换 refreshToken 时），
+    直接覆盖会把前面刚拿到的 refreshToken 丢掉，最终落盘写回旧值。
+    """
+    if not new_patch:
+        return patch
+    merged = dict(patch or {})
+    merged.update(new_patch)
+    return merged
+
+
+def _apply_auth(account: dict, patch: dict | None) -> dict:
+    """把刷新得到的新凭证套到工作副本上，供后续各段使用。
+
+    否则签到刷新了 token，成长/礼包/积分仍拿旧 token 发请求：成长会再刷一次
+    （撞上互认短路还好），礼包直接 401 判成「登录态失效」，整轮被记失败。
+    """
+    if not patch:
+        return account
+    fresh = dict(account)
+    fresh["auth"] = _merged(account, patch)
+    return fresh
 
 
 def _strip(payload: dict) -> dict:

@@ -66,3 +66,95 @@ class ComposeTests(unittest.TestCase):
         }
         text = runner._compose(result, "checkin")
         self.assertEqual(text, "成功领取 100 积分")
+
+
+class FreshTokenPropagationTests(unittest.TestCase):
+    """签到刷新 token 后，成长 / 礼包 / 积分必须用新 token。"""
+
+    def test_refreshed_token_is_used_by_later_sections(self):
+        from unittest import mock
+
+        from core import accounts, http
+
+        account = {
+            "id": "uid:test",
+            "account": {"nickname": "测试号"},
+            "auth": {"accessToken": "old-access", "refreshToken": "old-refresh"},
+        }
+        seen = {}
+
+        def capture(name):
+            def fake(acc, budget):
+                seen[name] = (acc.get("auth") or {}).get("accessToken")
+                return {"ok": True, "message": ""}
+
+            return fake
+
+        with (
+            mock.patch.object(
+                runner.checkin,
+                "run",
+                return_value={
+                    "ok": True,
+                    "result": "CLAIMED",
+                    "message": "成功领取 100 积分",
+                    "patch": {"accessToken": "new-access", "refreshToken": "new-refresh"},
+                },
+            ),
+            mock.patch.object(runner.growth, "run_auto", side_effect=capture("growth")),
+            mock.patch.object(
+                runner.extras, "run", side_effect=lambda acc, budget: (capture("extras")(acc, budget), False)
+            ),
+            mock.patch.object(runner.credits, "fetch", side_effect=capture("credits")),
+            mock.patch.object(accounts, "patch_account"),
+        ):
+            runner.run_one(account, http.Budget(60), "daily")
+
+        self.assertEqual(seen, {"growth": "new-access", "extras": "new-access", "credits": "new-access"})
+
+    def test_second_refresh_partial_patch_keeps_refresh_token(self):
+        """后一次刷新只给 accessToken 时，不能把前一次的新 refreshToken 写回旧值。"""
+        from unittest import mock
+
+        from core import accounts, http
+
+        account = {
+            "id": "uid:test",
+            "account": {"nickname": "测试号"},
+            "auth": {"accessToken": "old-access", "refreshToken": "old-refresh"},
+        }
+        saved = {}
+
+        def fake_patch_account(account_id, patch):
+            saved.update(patch)
+
+        with (
+            mock.patch.object(
+                runner.checkin,
+                "run",
+                return_value={
+                    "ok": True,
+                    "result": "CLAIMED",
+                    "message": "成功领取 100 积分",
+                    "patch": {"accessToken": "access-2", "refreshToken": "refresh-2"},
+                },
+            ),
+            mock.patch.object(
+                runner.growth,
+                "run_auto",
+                return_value={
+                    "ok": True,
+                    "message": "",
+                    "patch": {"accessToken": "access-3"},
+                },
+            ),
+            mock.patch.object(
+                runner.extras, "run", return_value=({"ok": True, "message": ""}, False)
+            ),
+            mock.patch.object(runner.credits, "fetch", return_value={"ok": True}),
+            mock.patch.object(accounts, "patch_account", side_effect=fake_patch_account),
+        ):
+            runner.run_one(account, http.Budget(60), "daily")
+
+        self.assertEqual(saved["auth"]["accessToken"], "access-3")
+        self.assertEqual(saved["auth"]["refreshToken"], "refresh-2")
