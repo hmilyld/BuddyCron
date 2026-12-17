@@ -496,7 +496,9 @@ def refresh_account(account: dict, budget: http.Budget) -> dict:
 
         patch = _do_refresh(account, mine, budget)
         if account_id:
-            _write_auth(account_id, patch)
+            # 调用方已经持有 run.lock：这里必须走「不重新加锁」的版本。
+            # flock 对同一进程的不同 fd 不重入，再调一次 _write_auth 会自锁。
+            _write_auth_locked(account_id, patch)
         return patch
 
 
@@ -541,17 +543,22 @@ def _do_refresh(account: dict, refresh_token: str, budget: http.Budget) -> dict:
 def _write_auth(account_id: str, patch: dict) -> None:
     """刷新成功后立刻落盘，让同时排队的其他链路能命中短路分支。"""
     with file_lock(paths.lock_file()):
-        accounts = load_accounts()
-        for account in accounts:
-            if str(account.get("id") or "") != account_id:
-                continue
-            auth = dict(account.get("auth") or {})
-            auth.update(patch)
-            account["auth"] = auth
-            account.pop("needs_relogin", None)
-            account.pop("needs_relogin_reason", None)
-            save_accounts(accounts)
-            return
+        _write_auth_locked(account_id, patch)
+
+
+def _write_auth_locked(account_id: str, patch: dict) -> None:
+    """写回新凭证。**调用方必须已持有 run.lock**，本函数不自己加锁。"""
+    accounts = load_accounts()
+    for account in accounts:
+        if str(account.get("id") or "") != account_id:
+            continue
+        auth = dict(account.get("auth") or {})
+        auth.update(patch)
+        account["auth"] = auth
+        account.pop("needs_relogin", None)
+        account.pop("needs_relogin_reason", None)
+        save_accounts(accounts)
+        return
 
 
 def with_fresh_token(account: dict, budget: http.Budget) -> tuple[dict, dict | None]:
