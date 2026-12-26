@@ -2,7 +2,7 @@
 #
 # 只跑 Python 服务，界面用仓库里已编译的 web/dist，所以镜像里**不需要 Node**。
 # 基础镜像用 slim：完整版会多出几十 MB 的编译工具链，这里一个都用不上。
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # 不要写 .pyc、不要缓冲输出 —— 前者省磁盘，后者让 journald 能实时看到日志。
 ENV PYTHONDONTWRITEBYTECODE=1 \
